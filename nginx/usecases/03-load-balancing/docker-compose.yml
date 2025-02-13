@@ -1,0 +1,22 @@
+services:
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app1
+      - app2
+      - app3
+
+  # Three identical backends. `hostname` makes each one identifiable in responses.
+  app1:
+    image: traefik/whoami
+    hostname: app1
+  app2:
+    image: traefik/whoami
+    hostname: app2
+  app3:
+    image: traefik/whoami
+    hostname: app3
