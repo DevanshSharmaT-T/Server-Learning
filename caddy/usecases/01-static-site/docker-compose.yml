@@ -1,0 +1,16 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
+      # Certificates and Caddy's state live here. Not needed for a plain HTTP
+      # site, but always mounting them is a good habit (see docs/04-operations.md).
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
