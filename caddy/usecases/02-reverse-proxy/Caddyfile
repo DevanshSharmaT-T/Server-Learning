@@ -1,0 +1,31 @@
+# Plain HTTP on :80 for any host name. No automatic HTTPS (see usecase 04).
+:80 {
+	# Cheap endpoint answered by Caddy itself.
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# Everything under /api/ goes to the backend.
+	# handle_path = handle + strip the matched prefix: /api/users reaches the app as /users.
+	handle_path /api/* {
+		# `app` is the Compose service name, `80` the port it listens on inside its container.
+		reverse_proxy app:80 {
+			# Caddy already keeps the original Host header and sets
+			# X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host.
+			# X-Real-IP is not a standard header, so many apps expect it to be added.
+			header_up X-Real-IP {remote_host}
+
+			transport http {
+				# Give up connecting to the app after 5s (client gets a 5xx error).
+				dial_timeout 5s
+				# The app must start its response within 30s (504 otherwise).
+				response_header_timeout 30s
+			}
+		}
+	}
+
+	# Fallback: handle with no matcher runs only if no other handle matched.
+	handle {
+		respond "nothing here, try /api/" 404
+	}
+}
