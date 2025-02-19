@@ -1,0 +1,26 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    # Caddy listens on the same port numbers inside the container as on the
+    # host (see http_port / https_port in the Caddyfile), so the automatic
+    # HTTP -> HTTPS redirect points at the port you can actually reach.
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+      - "8443:8443/udp"   # HTTP/3 runs over UDP
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # /data holds the local CA, certificates and keys. Without a volume, every
+      # recreated container generates a new CA and clients stop trusting it.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  app:
+    image: traefik/whoami
+    hostname: app
+
+volumes:
+  caddy_data:
+  caddy_config:
