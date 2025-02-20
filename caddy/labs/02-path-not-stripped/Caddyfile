@@ -1,0 +1,11 @@
+:80 {
+	# The users API now lives behind the main site under /api.
+	handle /api {
+		reverse_proxy users-api:80
+	}
+
+	# Everything else is the (pretend) frontend.
+	handle {
+		respond "frontend" 200
+	}
+}

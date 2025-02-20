@@ -1,0 +1,14 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - users-api
+
+  # Stands in for the users API. Its real routes are /users, /users/42, ...
+  users-api:
+    image: traefik/whoami
+    hostname: users-api
