@@ -1,0 +1,11 @@
+:80 {
+	# Health check for the load balancer in front of us.
+	respond /healthz "ok" 200
+
+	# The application.
+	reverse_proxy /api/* app:80
+
+	# Added in the last deploy: scanners hitting random URLs should get a
+	# clean 404 instead of anything else.
+	respond "not found" 404
+}
