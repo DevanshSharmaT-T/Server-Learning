@@ -1,0 +1,12 @@
+# Company landing page. Plain HTTP on :80.
+:80 {
+	root * /srv
+	encode gzip
+
+	file_sever
+
+	# Short plain-text error responses instead of an empty body.
+	handle_errors {
+		respond "{err.status_code} {err.status_text}"
+
+}

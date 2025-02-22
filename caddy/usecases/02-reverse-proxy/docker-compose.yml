@@ -1,0 +1,21 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  # Tiny HTTP server that echoes back every request it receives.
+  # Not published on the host: only reachable through Caddy.
+  app:
+    image: traefik/whoami
+    hostname: app
+
+volumes:
+  caddy_data:
+  caddy_config:

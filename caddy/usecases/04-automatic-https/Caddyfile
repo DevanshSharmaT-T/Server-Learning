@@ -1,0 +1,35 @@
+# Global options: settings for the whole server. Must be the first block.
+{
+	# In production you leave these out: 80 and 443 are the defaults.
+	# Here the host publishes 8080/8443, and Caddy uses https_port to build
+	# the redirect URL, so it must listen on the same numbers.
+	http_port 8080
+	https_port 8443
+
+	# Option A: use Caddy's local CA for every site in this file, never ACME.
+	# Uncomment it and `tls internal` below becomes redundant.
+	# local_certs
+
+	# Caddy normally tries to install its local root CA into the trust store
+	# of the machine it runs on. Inside a container that is pointless: we copy
+	# the root out and trust it explicitly with curl --cacert instead.
+	skip_install_trust
+}
+
+# A host name as the site address turns on automatic HTTPS:
+#   - a certificate for "localhost" (from the local CA, since it is not public)
+#   - an HTTPS listener on https_port
+#   - an HTTP listener on http_port that redirects to HTTPS
+localhost {
+	# Option B, per site: sign this site's certificate with Caddy's local CA.
+	# Caddy already does that for "localhost" on its own; the line is here to
+	# make the choice visible. For a public domain you would leave it out.
+	tls internal
+
+	# Tell browsers to use HTTPS only for this host.
+	# Kept short (5 min) on purpose: see README before raising it.
+	header Strict-Transport-Security "max-age=300"
+
+	# TLS ends here. The app gets plain HTTP plus X-Forwarded-Proto: https.
+	reverse_proxy app:80
+}

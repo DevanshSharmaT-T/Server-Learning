@@ -1,0 +1,29 @@
+# A bare port as the site address means: listen on :80, answer for any host
+# name, and do NOT turn on automatic HTTPS (there is no name to get a cert for).
+:80 {
+	# Folder that URL paths are appended to: /about.html -> /srv/about.html
+	# The `*` matcher means "every request".
+	root * /srv
+
+	# Compress text responses (HTML, CSS, JS, JSON...) for clients that send
+	# Accept-Encoding: gzip. Responses under 512 bytes are left alone.
+	encode gzip
+
+	# Static assets rarely change: let browsers cache them for 7 days.
+	header /css/* Cache-Control "public, max-age=604800"
+
+	# The error page is only meant to be shown through handle_errors below.
+	# Requested directly, pretend it does not exist.
+	error /404.html 404
+
+	# Serve files from root. For a directory, serve its index.html.
+	file_server
+
+	# Runs only when a handler above produced an error, such as the 404 that
+	# file_server returns for a missing file. The status code is kept.
+	handle_errors {
+		# 404 -> /404.html, 500 -> /500.html, ...
+		rewrite * /{err.status_code}.html
+		file_server
+	}
+}
