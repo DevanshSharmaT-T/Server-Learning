@@ -1,0 +1,21 @@
+services:
+  haproxy:
+    image: haproxy:lts-alpine
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - web
+      - api
+      - admin
+
+  web:
+    image: traefik/whoami
+    hostname: web
+  api:
+    image: traefik/whoami
+    hostname: api
+  admin:
+    image: traefik/whoami
+    hostname: admin

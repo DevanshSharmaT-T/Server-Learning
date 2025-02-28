@@ -1,0 +1,41 @@
+services:
+  # One-shot job: creates a self-signed certificate in ./certs, then exits.
+  # HAProxy wants the certificate AND its private key in ONE .pem file,
+  # so after `openssl req` the two are concatenated into server.pem.
+  # The default entrypoint of this image is `openssl`; it is replaced with a
+  # shell so several commands can run.
+  certgen:
+    image: alpine/openssl
+    volumes:
+      - ./certs:/certs
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
+          -keyout /certs/server.key -out /certs/server.crt \
+          -subj /CN=localhost \
+          -addext subjectAltName=DNS:localhost,IP:127.0.0.1
+        cat /certs/server.crt /certs/server.key > /certs/server.pem
+        # HAProxy runs as the non-root `haproxy` user and must be able to read
+        # the file. World-readable is acceptable for a throwaway local cert
+        # only; on a real server use 640 with the haproxy group.
+        chmod 644 /certs/server.pem
+
+  haproxy:
+    image: haproxy:lts-alpine
+    ports:
+      - "8080:8080"   # plain HTTP, only redirects
+      - "8443:8443"   # HTTPS
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./certs:/usr/local/etc/haproxy/certs:ro
+    depends_on:
+      certgen:
+        condition: service_completed_successfully
+      app:
+        condition: service_started
+
+  app:
+    image: traefik/whoami
+    hostname: app

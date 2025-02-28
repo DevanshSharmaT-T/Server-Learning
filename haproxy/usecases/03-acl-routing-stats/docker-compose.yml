@@ -1,0 +1,31 @@
+services:
+  haproxy:
+    image: haproxy:lts-alpine
+    ports:
+      - "8080:8080"   # traffic
+      - "8404:8404"   # stats page, on its own port
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - web
+      - api1
+      - api2
+      - admin
+
+  # Main website.
+  web:
+    image: traefik/whoami
+    hostname: web
+
+  # API, two instances so you can take one out with the Runtime API.
+  api1:
+    image: traefik/whoami
+    hostname: api1
+  api2:
+    image: traefik/whoami
+    hostname: api2
+
+  # Admin panel, served on its own host name.
+  admin:
+    image: traefik/whoami
+    hostname: admin
