@@ -1,0 +1,54 @@
+services:
+  # One-shot job: creates a self-signed certificate in ./certs, then exits.
+  certgen:
+    image: alpine/openssl
+    volumes:
+      - ./certs:/certs
+    command:
+      - req
+      - -x509
+      - -newkey
+      - rsa:2048
+      - -nodes
+      - -days
+      - "30"
+      - -keyout
+      - /certs/server.key
+      - -out
+      - /certs/server.crt
+      - -subj
+      - /CN=localhost
+      - -addext
+      - subjectAltName=DNS:localhost,IP:127.0.0.1
+
+  traefik:
+    image: traefik:v3.6
+    # No command: static config comes from the mounted traefik.yml.
+    ports:
+      - "8080:80"       # entrypoint "web": redirects to HTTPS
+      - "8443:8443"     # entrypoint "websecure": same port inside and outside, see traefik.yml
+      - "8081:8080"     # dashboard and API (insecure mode, local only)
+    volumes:
+      - ./traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./dynamic:/etc/traefik/dynamic:ro
+      - ./certs:/certs:ro
+      # Root-equivalent access to the host, even read-only. Socket proxy in production.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      certgen:
+        condition: service_completed_successfully
+
+  app:
+    image: traefik/whoami
+    hostname: app
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.app.rule=Host(`localhost`)"
+      # Only on HTTPS. Plain HTTP requests never reach this router: the "web"
+      # entrypoint redirects them first.
+      - "traefik.http.routers.app.entrypoints=websecure"
+      # Serve this router with TLS. The certificate comes from dynamic/tls.yml.
+      - "traefik.http.routers.app.tls=true"
+      # A middleware from ANOTHER provider (the file provider): needs "@file".
+      - "traefik.http.routers.app.middlewares=hsts@file"
+      - "traefik.http.services.app.loadbalancer.server.port=80"
