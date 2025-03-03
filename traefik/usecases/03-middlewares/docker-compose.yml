@@ -1,0 +1,76 @@
+services:
+  traefik:
+    image: traefik:v3.6
+    command:
+      - --entrypoints.web.address=:80
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      # Dashboard + API, no auth: local learning only.
+      - --api.insecure=true
+      - --log.level=INFO
+      - --accesslog=true
+    ports:
+      - "8080:80"     # HTTP entrypoint "web"
+      - "8081:8080"   # dashboard and API (insecure mode, local only)
+    volumes:
+      # Root-equivalent access to the host, even read-only. Socket proxy in production.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  app:
+    image: traefik/whoami
+    hostname: app
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.services.app.loadbalancer.server.port=80"
+
+      # ---------- Middlewares: defined once, do nothing until a router uses them ----------
+
+      # Remove the routing prefix before the request reaches the app.
+      - "traefik.http.middlewares.strip-api.stripprefix.prefixes=/api"
+      - "traefik.http.middlewares.strip-admin.stripprefix.prefixes=/admin"
+
+      # Username "admin", password "secret", stored as a bcrypt hash. Make your own with
+      #   htpasswd -nbB admin secret       (from apache2-utils / httpd-tools)
+      # Each run gives a different hash (random salt); all of them are valid.
+      # Every "$" in the hash is written as "$$" because Docker Compose would
+      # otherwise treat "$2y", "$10", ... as variables and replace them.
+      - "traefik.http.middlewares.admin-auth.basicauth.users=admin:$$2y$$10$$ObwHiXTP3yQsNFD0P0bW8.VtJlp8pJu8h6Ss1I/2jG2/gMkMDsQLi"
+      - "traefik.http.middlewares.admin-auth.basicauth.realm=admin area"
+      # Do not forward the Authorization header (with the password) to the app...
+      - "traefik.http.middlewares.admin-auth.basicauth.removeheader=true"
+      # ...but tell it who logged in.
+      - "traefik.http.middlewares.admin-auth.basicauth.headerfield=X-WebAuth-User"
+
+      # Allow an average of 2 requests per second per client IP, bursts of up to 2.
+      # Above that, Traefik answers 429 Too Many Requests.
+      - "traefik.http.middlewares.limit.ratelimit.average=2"
+      - "traefik.http.middlewares.limit.ratelimit.period=1s"
+      - "traefik.http.middlewares.limit.ratelimit.burst=2"
+
+      # Security headers on the response, plus one extra header on the request.
+      - "traefik.http.middlewares.secure-headers.headers.framedeny=true"
+      - "traefik.http.middlewares.secure-headers.headers.contenttypenosniff=true"
+      - "traefik.http.middlewares.secure-headers.headers.referrerpolicy=no-referrer"
+      - "traefik.http.middlewares.secure-headers.headers.customresponseheaders.X-Served-By=traefik"
+      - "traefik.http.middlewares.secure-headers.headers.customrequestheaders.X-Via-Traefik=yes"
+
+      # A chain bundles several middlewares under one name. Order matters:
+      # authenticate first, then rewrite the path, then add headers.
+      - "traefik.http.middlewares.admin-chain.chain.middlewares=admin-auth,strip-admin,secure-headers"
+
+      # ---------- Routers: this is where middlewares get attached ----------
+
+      # localhost/api/... -> app receives /...
+      - "traefik.http.routers.api.rule=Host(`localhost`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.api.entrypoints=web"
+      - "traefik.http.routers.api.middlewares=strip-api,secure-headers"
+
+      # localhost/admin/... -> password required, then app receives /...
+      - "traefik.http.routers.admin.rule=Host(`localhost`) && PathPrefix(`/admin`)"
+      - "traefik.http.routers.admin.entrypoints=web"
+      - "traefik.http.routers.admin.middlewares=admin-chain"
+
+      # localhost/limited/... -> rate limited
+      - "traefik.http.routers.limited.rule=Host(`localhost`) && PathPrefix(`/limited`)"
+      - "traefik.http.routers.limited.entrypoints=web"
+      - "traefik.http.routers.limited.middlewares=limit"
