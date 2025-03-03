@@ -1,0 +1,64 @@
+# Labels shared by all three backends, defined once with a YAML anchor.
+# Every container declares the SAME routers and services with IDENTICAL
+# settings; Traefik merges them, and each container becomes one server.
+# If the settings differed between containers, Traefik would report a
+# conflict and drop the service, so sharing one list is the safe way.
+x-app-labels: &app-labels
+  - "traefik.enable=true"
+
+  # Router 1: plain round robin, with active health checks.
+  - "traefik.http.routers.app.rule=Host(`localhost`)"
+  - "traefik.http.routers.app.entrypoints=web"
+  - "traefik.http.routers.app.service=app"
+  - "traefik.http.services.app.loadbalancer.server.port=80"
+  # Traefik calls GET /health on every server every 2s. A non-2xx/3xx answer,
+  # or no answer within 1s, takes that server out of rotation until it recovers.
+  - "traefik.http.services.app.loadbalancer.healthcheck.path=/health"
+  - "traefik.http.services.app.loadbalancer.healthcheck.interval=2s"
+  - "traefik.http.services.app.loadbalancer.healthcheck.timeout=1s"
+
+  # Router 2: same containers, but sticky sessions via a cookie.
+  # Its rule is longer than Router 1's, so it has higher default priority
+  # and wins for /sticky paths.
+  - "traefik.http.routers.app-sticky.rule=Host(`localhost`) && PathPrefix(`/sticky`)"
+  - "traefik.http.routers.app-sticky.entrypoints=web"
+  - "traefik.http.routers.app-sticky.service=app-sticky"
+  - "traefik.http.services.app-sticky.loadbalancer.server.port=80"
+  - "traefik.http.services.app-sticky.loadbalancer.sticky.cookie=true"
+  - "traefik.http.services.app-sticky.loadbalancer.sticky.cookie.name=lb_sticky"
+  # Not readable from JavaScript: the cookie is only for Traefik.
+  - "traefik.http.services.app-sticky.loadbalancer.sticky.cookie.httponly=true"
+
+services:
+  traefik:
+    image: traefik:v3.6
+    command:
+      - --entrypoints.web.address=:80
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      # Dashboard + API, no auth: local learning only.
+      - --api.insecure=true
+      - --log.level=INFO
+      - --accesslog=true
+    ports:
+      - "8080:80"     # HTTP entrypoint "web"
+      - "8081:8080"   # dashboard and API (insecure mode, local only)
+    volumes:
+      # Root-equivalent access to the host, even read-only. Socket proxy in production.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  # Three identical backends. `hostname` makes each one identifiable in responses.
+  # (deploy.replicas / --scale would also work, but all replicas would then
+  # share one hostname, and we could not target one of them in the demo.)
+  app1:
+    image: traefik/whoami
+    hostname: app1
+    labels: *app-labels
+  app2:
+    image: traefik/whoami
+    hostname: app2
+    labels: *app-labels
+  app3:
+    image: traefik/whoami
+    hostname: app3
+    labels: *app-labels
