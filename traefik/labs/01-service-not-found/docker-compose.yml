@@ -1,0 +1,31 @@
+services:
+  traefik:
+    image: traefik:v3.6
+    command:
+      - --entrypoints.web.address=:80
+      - --providers.docker=true
+      # Company policy: nothing is published unless it explicitly opts in.
+      - --providers.docker.exposedbydefault=false
+      - --api.insecure=true
+      - --log.level=INFO
+      - --accesslog=true
+    ports:
+      - "8080:80"
+      - "8081:8080"   # dashboard and API (insecure mode, local only)
+    volumes:
+      # Root-equivalent access to the host, even read-only. Socket proxy in production.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  # The new shop frontend. Should be reachable at http://shop.localhost:8080
+  shop:
+    image: traefik/whoami
+    hostname: shop
+    labels:
+      - "traefik.http.routers.shop.rule=Host(`shop.localhost`)"
+      - "traefik.http.routers.shop.entrypoints=web"
+      - "traefik.http.services.shop.loadbalancer.server.port=80"
+
+  # Internal database admin tool. Must NOT be reachable through Traefik.
+  adminer:
+    image: traefik/whoami
+    hostname: adminer
