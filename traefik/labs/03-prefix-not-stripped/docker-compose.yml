@@ -1,0 +1,27 @@
+services:
+  traefik:
+    image: traefik:v3.6
+    command:
+      - --entrypoints.web.address=:80
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --api.insecure=true
+      - --log.level=INFO
+      - --accesslog=true
+    ports:
+      - "8080:80"
+      - "8081:8080"   # dashboard and API (insecure mode, local only)
+    volumes:
+      # Root-equivalent access to the host, even read-only. Socket proxy in production.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  # Its own routes are /users, /users/42, ... It knows nothing about /users-api.
+  users-api:
+    image: traefik/whoami
+    hostname: users-api
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.users.rule=Host(`localhost`) && PathPrefix(`/users-api`)"
+      - "traefik.http.routers.users.entrypoints=web"
+      - "traefik.http.middlewares.users-strip.stripprefix.prefixes=/users-api"
+      - "traefik.http.services.users-api.loadbalancer.server.port=80"

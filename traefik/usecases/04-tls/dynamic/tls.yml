@@ -1,0 +1,25 @@
+# Dynamic configuration (file provider): TLS certificates and options.
+# Certificates can only be configured this way (or by a certResolver),
+# never with Docker labels.
+
+tls:
+  # Certificates Traefik may serve. It picks the one whose names (CN/SAN)
+  # match the host name the client asks for (SNI).
+  certificates:
+    - certFile: /certs/server.crt
+      keyFile: /certs/server.key
+
+  # Served when no certificate matches the requested name. Without this,
+  # Traefik would fall back to its own "TRAEFIK DEFAULT CERT".
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /certs/server.crt
+        keyFile: /certs/server.key
+
+  # Options named "default" apply to every TLS router that does not pick
+  # other options. TLS 1.0/1.1 are deprecated; 1.2 is Traefik's default
+  # minimum already, written here to make it visible.
+  options:
+    default:
+      minVersion: VersionTLS12

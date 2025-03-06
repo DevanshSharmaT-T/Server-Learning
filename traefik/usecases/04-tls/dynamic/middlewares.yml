@@ -1,0 +1,10 @@
+# Dynamic configuration (file provider): middlewares shared by any router.
+# Docker labels reference these with the provider suffix: hsts@file
+
+http:
+  middlewares:
+    hsts:
+      headers:
+        # Tell browsers to use HTTPS only for this host, for 300 seconds.
+        # Kept short on purpose: see the README before raising it.
+        stsSeconds: 300

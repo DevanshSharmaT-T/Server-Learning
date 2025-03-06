@@ -1,0 +1,41 @@
+# Static configuration, as a file this time (usecases 01-03 used CLI flags).
+# Traefik reads /etc/traefik/traefik.yml automatically when started with no flags.
+# Changes here need a restart: docker compose up -d --force-recreate traefik
+
+entryPoints:
+  # Plain HTTP. Its only job is to redirect to HTTPS.
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          # Redirect every request on this entrypoint to the "websecure" entrypoint.
+          # Traefik takes the port for the Location header from websecure's address.
+          to: websecure
+          scheme: https
+          permanent: true
+
+  # HTTPS. It listens on 8443 *inside* the container, the same port as on the
+  # host, so that the redirect above points to https://localhost:8443/...
+  # In production this would be ":443", published as 443.
+  websecure:
+    address: ":8443"
+
+providers:
+  docker:
+    exposedByDefault: false
+  # Certificates and shared middlewares. A directory (not a single file) so
+  # that edits are picked up reliably through the bind mount.
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+# Dashboard + API on the "traefik" entrypoint (:8080 inside the container),
+# no authentication. Local learning only.
+api:
+  insecure: true
+
+log:
+  level: INFO
+
+accessLog: {}
