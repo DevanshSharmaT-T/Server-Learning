@@ -1,0 +1,5 @@
+services:
+  app:
+    image: <image>:<tag>
+    ports:
+      - "8080:<port>"
