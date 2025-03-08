@@ -1,0 +1,15 @@
+# One Redis server, nothing else. You talk to it with redis-cli inside the
+# container: `docker compose exec redis redis-cli`.
+name: learn-redis-01
+
+services:
+  redis:
+    image: redis:8-alpine          # drop-in alternative: valkey/valkey:8-alpine
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    # No ports: redis-cli runs inside the container, so nothing needs to be
+    # published on the host. A Redis reachable from the internet is one of
+    # the most common ways servers get compromised.
