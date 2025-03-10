@@ -1,0 +1,4 @@
+user default off
+user admin on >admin-lab-only-pw ~* &* +@all
+user app on >app-lab-only-pw ~app:* &app:* +@read +@write -@dangerous +ping
+user readonly on >readonly-lab-only-pw ~* -@all +@read -@dangerous +ping
