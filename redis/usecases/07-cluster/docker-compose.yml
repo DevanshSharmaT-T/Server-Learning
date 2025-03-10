@@ -1,0 +1,59 @@
+# Redis Cluster: 6 nodes (3 masters + 3 replicas), 16384 hash slots split
+# across the masters, plus a one-shot job that creates the cluster.
+#
+# Heavy-ish: 7 containers. Everything stays on the Compose network.
+name: learn-redis-07
+
+x-node: &node
+  image: redis:8-alpine
+  volumes:
+    - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+  healthcheck:
+    test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+    interval: 5s
+    timeout: 3s
+    retries: 5
+
+services:
+  redis-1:
+    <<: *node
+    hostname: redis-1
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--cluster-announce-hostname", "redis-1"]
+  redis-2:
+    <<: *node
+    hostname: redis-2
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--cluster-announce-hostname", "redis-2"]
+  redis-3:
+    <<: *node
+    hostname: redis-3
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--cluster-announce-hostname", "redis-3"]
+  redis-4:
+    <<: *node
+    hostname: redis-4
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--cluster-announce-hostname", "redis-4"]
+  redis-5:
+    <<: *node
+    hostname: redis-5
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--cluster-announce-hostname", "redis-5"]
+  redis-6:
+    <<: *node
+    hostname: redis-6
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--cluster-announce-hostname", "redis-6"]
+
+  # Runs once after all nodes are healthy, then exits 0.
+  cluster-init:
+    image: redis:8-alpine
+    volumes:
+      - ./cluster-init.sh:/cluster-init.sh:ro
+    command: ["sh", "/cluster-init.sh"]
+    restart: "no"
+    depends_on:
+      redis-1: { condition: service_healthy }
+      redis-2: { condition: service_healthy }
+      redis-3: { condition: service_healthy }
+      redis-4: { condition: service_healthy }
+      redis-5: { condition: service_healthy }
+      redis-6: { condition: service_healthy }
+
+# No ports: cluster clients must reach EVERY node (redirects point to them),
+# so publishing one port on the host would not be enough anyway.
