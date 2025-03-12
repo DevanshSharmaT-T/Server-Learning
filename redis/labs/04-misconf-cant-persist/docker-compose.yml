@@ -1,0 +1,27 @@
+name: learn-redis-lab04
+
+services:
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis-data:/data
+      # The "backup disk". Mounted read-only so nothing can tamper with backups.
+      - ./backups:/backups:ro
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Simulates application traffic: one write per second.
+  writer:
+    image: redis:8-alpine
+    command: ["sh", "-c", "while true; do redis-cli -h redis INCR lab:page-views; sleep 1; done"]
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis-data:
