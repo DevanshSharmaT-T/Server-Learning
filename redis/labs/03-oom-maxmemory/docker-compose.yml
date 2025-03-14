@@ -1,0 +1,34 @@
+name: learn-redis-lab03
+
+services:
+  redis:
+    image: redis:8-alpine
+    # Budget: this Redis may use at most 8 MB. Ops will not give it more.
+    command:
+      - redis-server
+      - --maxmemory
+      - 8mb
+      - --maxmemory-policy
+      - noeviction
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # One-shot job: fills the cache with ~20 MB of pages, then exits.
+  filler:
+    build: ./filler
+    image: learn-redis/lab03-filler
+    environment:
+      REDIS_HOST: redis
+      KEY_COUNT: "20000"
+      VALUE_BYTES: "1000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: "no"

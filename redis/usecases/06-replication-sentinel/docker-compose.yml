@@ -1,0 +1,78 @@
+# High availability with Redis Sentinel:
+#
+#   redis-primary ──replication──> redis-replica
+#        ▲                              ▲
+#        └──── watched by sentinel-1, sentinel-2, sentinel-3 (quorum 2)
+#
+# If the primary dies, the sentinels agree on it and promote the replica.
+name: learn-redis-06
+
+x-redis-healthcheck: &redis-healthcheck
+  test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+  interval: 5s
+  timeout: 3s
+  retries: 5
+
+x-sentinel: &sentinel
+  image: redis:8-alpine
+  volumes:
+    - ./sentinel.conf:/etc/redis-sentinel/sentinel.conf:ro
+  # Sentinel must be able to rewrite its config file, so copy the read-only
+  # template into the container's /data on the first start only (later starts
+  # keep what the sentinel has learned, e.g. who the current master is).
+  # This runs as root inside the container: fine for a lab.
+  command:
+    - sh
+    - -c
+    - "[ -f /data/sentinel.conf ] || cp /etc/redis-sentinel/sentinel.conf /data/sentinel.conf; exec redis-sentinel /data/sentinel.conf"
+  healthcheck:
+    test: ["CMD-SHELL", "redis-cli -p 26379 ping | grep -q PONG"]
+    interval: 5s
+    timeout: 3s
+    retries: 5
+  depends_on:
+    redis-primary:
+      condition: service_healthy
+    redis-replica:
+      condition: service_healthy
+
+services:
+  redis-primary:
+    image: redis:8-alpine
+    hostname: redis-primary
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"                       # a primary that restarts EMPTY would wipe its replicas
+      - --replica-announce-ip
+      - redis-primary               # announce a host name, not the container IP
+    healthcheck: *redis-healthcheck
+
+  redis-replica:
+    image: redis:8-alpine
+    hostname: redis-replica
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --replicaof                 # copy everything from the primary
+      - redis-primary
+      - "6379"
+      - --replica-announce-ip
+      - redis-replica
+    healthcheck: *redis-healthcheck
+    depends_on:
+      redis-primary:
+        condition: service_healthy
+
+  sentinel-1:
+    <<: *sentinel
+    hostname: sentinel-1
+  sentinel-2:
+    <<: *sentinel
+    hostname: sentinel-2
+  sentinel-3:
+    <<: *sentinel
+    hostname: sentinel-3
+
+# No ports anywhere: clients run inside the Compose network.

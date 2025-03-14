@@ -1,0 +1,25 @@
+# Redis with users and permissions defined in an ACL file.
+#
+#   default   disabled: anonymous clients get NOAUTH
+#   admin     everything (for operators and the health check)
+#   app       read/write, only keys app:*, no dangerous commands
+#   readonly  read commands only, all keys
+#
+# Passwords are in users.acl in plain text: LAB ONLY. See README for hashes.
+name: learn-redis-05
+
+services:
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--aclfile", "/usr/local/etc/redis/users.acl"]
+    volumes:
+      # Read-only mount: ACL SAVE (writing users back to the file) will fail,
+      # which is what you want when the file is managed in git.
+      - ./users.acl:/usr/local/etc/redis/users.acl:ro
+    healthcheck:
+      # The default user is off, so the health check logs in as admin.
+      test: ["CMD-SHELL", "redis-cli --user admin -a admin-lab-only-pw --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    # No ports. Authentication is a second layer, not a reason to expose Redis.

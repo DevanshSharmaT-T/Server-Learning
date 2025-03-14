@@ -1,0 +1,13 @@
+name: learn-redis-lab02
+
+services:
+  redis:
+    image: redis:8-alpine
+    # "Redis is fast because it's in memory, so let's turn off disk writes."
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped

@@ -1,0 +1,22 @@
+# Redis with both persistence mechanisms (RDB snapshots + AOF) writing into
+# a named volume, so data survives restarts AND container recreation.
+name: learn-redis-02
+
+services:
+  redis:
+    image: redis:8-alpine
+    # Give redis-server the config file as its first argument.
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis-data:/data              # named volume: dump.rdb + appendonlydir/
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    # No ports: use `docker compose exec redis redis-cli`.
+
+volumes:
+  redis-data:

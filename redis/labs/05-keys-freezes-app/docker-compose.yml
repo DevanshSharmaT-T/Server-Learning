@@ -1,0 +1,42 @@
+name: learn-redis-lab05
+
+services:
+  app:
+    build: ./app
+    image: learn-redis/lab05-app
+    ports:
+      - "8080:8000"
+    environment:
+      REDIS_HOST: redis
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  # One-shot job: creates 200,000 sessions, then exits 0.
+  seed:
+    build: ./seed
+    image: learn-redis/lab05-seed
+    environment:
+      REDIS_HOST: redis
+      SESSION_COUNT: "200000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: "no"
+
+  redis:
+    image: redis:8-alpine
+    command:
+      - redis-server
+      # Log every command slower than 5 ms (default: 10 ms) to the SLOWLOG.
+      - --slowlog-log-slower-than
+      - "5000"
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5

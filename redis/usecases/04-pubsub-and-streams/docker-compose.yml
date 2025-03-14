@@ -1,0 +1,43 @@
+# Messaging with Redis, two ways:
+#
+#   producer ──XADD orders──────────> stream "orders" ──XREADGROUP/XACK──> consumer
+#            ──PUBLISH notifications─> channel ──────────(if subscribed)──> consumer
+#
+# The producer sends ORDER_COUNT orders and exits. The consumer keeps running.
+name: learn-redis-04
+
+services:
+  consumer:
+    build: ./app
+    image: learn-redis/04-consumer
+    command: ["python", "consumer.py"]
+    environment:
+      REDIS_HOST: redis
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  producer:
+    build: ./app
+    image: learn-redis/04-producer
+    command: ["python", "producer.py"]
+    environment:
+      REDIS_HOST: redis
+      ORDER_COUNT: "20"
+      INTERVAL: "0.5"
+    depends_on:
+      redis:
+        condition: service_healthy
+      consumer:
+        condition: service_started  # so the Pub/Sub subscriber is (usually) listening
+    restart: "no"                   # one-shot: send the orders, then exit 0
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    # No ports: producer and consumer reach it by service name.

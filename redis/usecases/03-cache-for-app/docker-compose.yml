@@ -1,0 +1,45 @@
+# A Python API with Redis as a cache in front of a slow "database".
+#
+#   host :8080 ──> app:8000 ──cache-aside──> redis:6379 (not published)
+#
+name: learn-redis-03
+
+services:
+  app:
+    build: ./app
+    image: learn-redis/03-app
+    ports:
+      - "8080:8000"                 # the only published port of the stack
+    environment:
+      REDIS_HOST: redis             # service name, not localhost
+      CACHE_TTL: "30"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis:8-alpine
+    # A pure cache: cap memory, evict least-recently-used keys when full,
+    # and skip persistence (the database is the source of truth).
+    command:
+      - redis-server
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    # No ports. Only the app talks to Redis. A Redis published on the
+    # internet without a password gets found by scanners within hours.
