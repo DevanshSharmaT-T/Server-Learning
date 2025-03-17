@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1
+
+# For comparison only: the same app built and run in ONE stage.
+# The final image contains the whole Go toolchain, the source code, and a
+# shell, and runs as root. It works, but it is huge and has a much larger
+# attack surface. Build it with:
+#   docker build -f Dockerfile.single -t learn-docker/03-app:single .
+
+FROM golang:1.23-alpine
+
+WORKDIR /src
+COPY go.mod *.go ./
+RUN go build -o /usr/local/bin/server .
+
+EXPOSE 8080
+CMD ["server"]

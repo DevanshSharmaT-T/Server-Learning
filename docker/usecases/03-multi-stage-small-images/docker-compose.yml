@@ -1,0 +1,12 @@
+# Fixed project name: containers are called learn-docker-03-app-1, etc.,
+# no matter what the folder is called.
+name: learn-docker-03
+
+services:
+  app:
+    # build + image: Compose builds ./Dockerfile and tags the result with
+    # this name, so `docker images learn-docker/03-app` finds it.
+    build: .
+    image: learn-docker/03-app:multi
+    ports:
+      - "8080:8080"

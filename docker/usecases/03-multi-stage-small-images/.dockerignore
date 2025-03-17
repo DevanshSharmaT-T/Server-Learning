@@ -1,0 +1,8 @@
+# Only go.mod and *.go are needed to build. Everything else stays out of the
+# build context: smaller upload, and edits to these files never bust the cache.
+.git
+README.md
+verify.sh
+docker-compose.yml
+Dockerfile*
+.dockerignore
