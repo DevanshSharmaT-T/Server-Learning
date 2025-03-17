@@ -1,0 +1,63 @@
+# Fixed project name, so volume and network names are predictable:
+#   volume  learn-docker-04_app-data
+#   network learn-docker-04_frontend, learn-docker-04_backend
+name: learn-docker-04
+
+services:
+  # --- Part 1: where does data survive? ------------------------------------
+  # On every start, `writer` appends one line to the same file in three places:
+  #   /scratch  container's own writable layer (no mount)
+  #   /named    a named volume managed by Docker
+  #   /bind     a folder on your host (./hostdata)
+  # Recreate the container and count the lines to see which places kept data.
+  writer:
+    image: alpine:3.20
+    command:
+      - sh
+      - -c
+      - |
+        mkdir -p /scratch
+        for dir in /scratch /named /bind; do date >> "$${dir}/starts.log"; done
+        echo "writer: appended one line to /scratch, /named and /bind"
+        trap 'exit 0' TERM
+        while true; do sleep 1; done
+    volumes:
+      - app-data:/named          # named volume: lives until you delete it
+      - ./hostdata:/bind         # bind mount: a host folder, relative to this file
+    # This container needs no network at all. "none" gives it only a loopback
+    # interface: nothing can reach it and it can reach nothing.
+    network_mode: none
+
+  # --- Part 2: who can talk to whom? -----------------------------------------
+  #
+  #   client ──frontend──> web ──backend──> api
+  #   client ──────── X ─────────────────> api   (not on the same network)
+  #
+  web:
+    image: nginx:stable-alpine
+    ports:
+      - "8080:80"               # the only service published on the host
+    networks:
+      - frontend
+      - backend                 # attached to both: the bridge between them
+
+  api:
+    image: traefik/whoami
+    hostname: api               # whoami prints this as "Hostname: api"
+    networks:
+      - backend                 # private: only services on "backend" see it
+
+  client:
+    image: alpine:3.20
+    # Keep running so we can `exec` into it. The trap lets it exit on SIGTERM
+    # right away instead of waiting 10s for SIGKILL.
+    command: ["sh", "-c", "trap 'exit 0' TERM; while true; do sleep 1; done"]
+    networks:
+      - frontend
+
+volumes:
+  app-data:
+
+networks:
+  frontend:
+  backend:
