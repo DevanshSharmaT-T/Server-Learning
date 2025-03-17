@@ -1,0 +1,25 @@
+# Files the image does not need. They are not sent to the builder (faster),
+# not copied by `COPY . .` (smaller, no leaks), and editing them does not
+# invalidate the build cache.
+
+# Version control and editor clutter
+.git
+.gitignore
+.vscode
+.idea
+*.swp
+
+# Python bytecode caches from running app.py locally
+__pycache__/
+*.pyc
+
+# Local secrets must never end up in an image
+.env
+
+# Docs and tooling for humans, not for the container.
+# Listing Dockerfile and .dockerignore is fine: the builder still reads them,
+# they just are not copied into the image.
+README.md
+verify.sh
+Dockerfile
+.dockerignore
