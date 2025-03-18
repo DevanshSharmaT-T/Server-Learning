@@ -1,0 +1,6 @@
+# Only app.py is copied, but keep the build context lean anyway.
+__pycache__/
+*.pyc
+.env
+Dockerfile
+.dockerignore
