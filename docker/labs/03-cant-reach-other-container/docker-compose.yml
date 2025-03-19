@@ -1,0 +1,26 @@
+name: learn-docker-lab03
+
+services:
+  web:
+    build: ./web
+    image: learn-docker/lab03-web
+    ports:
+      - "8080:8000"
+    environment:
+      # Worked on the developer's laptop, where the API ran directly on the host.
+      API_URL: http://localhost:5000/
+    networks:
+      - frontend
+
+  api:
+    image: traefik/whoami
+    hostname: api
+    command: ["--port", "5000"]
+    ports:
+      - "5000:5000"
+    networks:
+      - backend
+
+networks:
+  frontend:
+  backend:
