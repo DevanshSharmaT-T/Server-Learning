@@ -1,0 +1,8 @@
+name: learn-docker-lab01
+
+services:
+  app:
+    build: .
+    image: learn-docker/lab01-app
+    ports:
+      - "8080:8000"
