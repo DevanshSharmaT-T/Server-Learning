@@ -1,0 +1,21 @@
+# Plain official image, no customisation. You unlock it and click through
+# the setup wizard by hand. Everything you create lands in the named volume.
+name: learn-jenkins-01
+
+services:
+  jenkins:
+    image: jenkins/jenkins:lts-jdk21
+    ports:
+      - "8080:8080"        # web UI and REST API
+      # No 50000: that port is only for inbound agents, which this usecase does not use.
+    volumes:
+      - jenkins_home:/var/jenkins_home
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/login"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 30
+
+volumes:
+  jenkins_home:
