@@ -1,0 +1,32 @@
+# Two credentials created by JCasC: a secret text read from a Compose secret
+# file, and a username/password whose password comes from the environment.
+name: learn-jenkins-04
+
+services:
+  jenkins:
+    build: .
+    image: learn-jenkins/uc04-controller
+    ports:
+      - "8080:8080"
+    environment:
+      JENKINS_ADMIN_PASSWORD: admin               # lab only, never do this in production
+      REGISTRY_PASSWORD: lab-only-registry-pass   # lab only
+    secrets:
+      - deploy_token                              # appears as /run/secrets/deploy_token
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./casc:/var/jenkins_conf:ro
+      - ./pipelines:/var/jenkins_pipelines:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/login"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 30
+
+secrets:
+  deploy_token:
+    file: ./secrets/deploy_token.txt   # fake value, written without a trailing newline
+
+volumes:
+  jenkins_home:
