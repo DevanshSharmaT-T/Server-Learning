@@ -1,0 +1,28 @@
+pipeline {
+  agent any
+
+  options {
+    timeout(time: 5, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '10'))
+  }
+
+  stages {
+    stage('Build') {
+      steps {
+        echo "Building commit ${env.GIT_COMMIT} from ${env.GIT_URL}"
+        sh 'sh ./build.sh'
+      }
+    }
+    stage('Test') {
+      steps {
+        sh 'sh ./test.sh'
+      }
+    }
+    stage('Package') {
+      steps {
+        sh 'mkdir -p dist && tar czf dist/app.tar.gz -C build .'
+        archiveArtifacts artifacts: 'dist/app.tar.gz', fingerprint: true
+      }
+    }
+  }
+}
