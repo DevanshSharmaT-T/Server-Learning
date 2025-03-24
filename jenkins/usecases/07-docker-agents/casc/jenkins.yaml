@@ -1,0 +1,21 @@
+# Applied by the Configuration as Code plugin on every start, and on
+# Manage Jenkins > Configuration as Code > Reload existing configuration.
+jenkins:
+  systemMessage: "Configured by JCasC: usecase 07"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: ${JENKINS_ADMIN_PASSWORD}   # from the container environment
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: http://localhost:8080/
+
+jobs:
+  - file: /var/jenkins_conf/jobs.groovy
