@@ -1,0 +1,9 @@
+# One plugin per line. No version means "latest compatible with this Jenkins".
+# Pin versions in production, e.g. git:5.7.0
+configuration-as-code
+job-dsl
+workflow-aggregator
+git
+credentials-binding
+ssh-slaves
+timestamper
