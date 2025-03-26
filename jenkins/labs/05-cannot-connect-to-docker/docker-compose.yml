@@ -1,0 +1,45 @@
+# Lab 05. Pipeline stages run in containers, started by the `docker` service.
+# "Copied from the wiki and simplified a bit."
+name: learn-jenkins-lab05
+
+services:
+  docker:
+    image: docker:29-dind
+    privileged: true                  # dind needs it: root-equivalent on the host
+    environment:
+      DOCKER_TLS_CERTDIR: /certs      # generate certificates, listen with TLS on 2376
+    volumes:
+      - docker-certs:/certs/client    # client certificates, shared with jenkins
+      - jenkins_home:/var/jenkins_home  # same path as in jenkins, see README
+    healthcheck:
+      test: ["CMD", "docker", "info"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    # Not published: only jenkins talks to this daemon.
+
+  jenkins:
+    build: .
+    image: learn-jenkins/lab05-controller
+    ports:
+      - "8080:8080"
+    environment:
+      JENKINS_ADMIN_PASSWORD: admin   # lab only, never do this in production
+      DOCKER_HOST: tcp://docker:2375
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./casc:/var/jenkins_conf:ro
+      - ./pipelines:/var/jenkins_pipelines:ro
+    depends_on:
+      docker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/login"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 30
+
+volumes:
+  jenkins_home:
+  docker-certs:
