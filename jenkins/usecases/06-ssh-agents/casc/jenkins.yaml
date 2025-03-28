@@ -1,0 +1,53 @@
+# Applied by the Configuration as Code plugin on every start, and on
+# Manage Jenkins > Configuration as Code > Reload existing configuration.
+jenkins:
+  systemMessage: "Configured by JCasC: usecase 06"
+  numExecutors: 0          # nothing runs on the controller
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: ${JENKINS_ADMIN_PASSWORD}
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  nodes:
+    - permanent:
+        name: agent-1
+        labelString: linux
+        remoteFS: /home/jenkins/agent
+        numExecutors: 2
+        retentionStrategy: always
+        launcher:
+          SSHLauncher:
+            host: agent-1
+            port: 22
+            credentialsId: agent-ssh-key
+            javaPath: /opt/java/openjdk/bin/java
+            launchTimeoutSeconds: 60
+            maxNumRetries: 10
+            retryWaitTime: 15
+            sshHostKeyVerificationStrategy:
+              manuallyTrustedKeyVerificationStrategy:
+                requireInitialManualTrust: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - basicSSHUserPrivateKey:
+              scope: SYSTEM          # only Jenkins itself may use it, not jobs
+              id: agent-ssh-key
+              username: jenkins
+              description: "Key Jenkins uses to log in to its SSH agents"
+              privateKeySource:
+                directEntry:
+                  privateKey: ${readFile:/keys/id_ed25519}
+
+unclassified:
+  location:
+    url: http://localhost:8080/
+
+jobs:
+  - file: /var/jenkins_conf/jobs.groovy

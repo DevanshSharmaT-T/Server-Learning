@@ -1,0 +1,24 @@
+# Lab 02. Jenkins with one job, `release`, started by ./trigger.sh.
+name: learn-jenkins-lab02
+
+services:
+  jenkins:
+    build: .
+    image: learn-jenkins/lab02-controller
+    ports:
+      - "8080:8080"
+    environment:
+      JENKINS_ADMIN_PASSWORD: admin   # lab only, never do this in production
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./casc:/var/jenkins_conf:ro
+      - ./pipelines:/var/jenkins_pipelines:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/login"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 30
+
+volumes:
+  jenkins_home:

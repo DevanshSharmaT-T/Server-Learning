@@ -1,0 +1,45 @@
+# The Jenkinsfile lives in a Git repository, not in Jenkins. A small git
+# daemon serves the repository; `seed` pushes ./repo into it on every `up`.
+name: learn-jenkins-05
+
+services:
+  git-server:
+    build: ./git-server
+    image: learn-jenkins/uc05-git-server
+    volumes:
+      - git-repos:/srv/git
+    # Not published: only Jenkins needs it, over the Compose network.
+
+  seed:
+    build: ./git-server                     # same image as git-server
+    image: learn-jenkins/uc05-git-server
+    command: ["sh", "/usr/local/bin/seed.sh"]
+    volumes:
+      - ./repo:/repo:ro
+      - git-repos:/srv/git
+    depends_on:
+      - git-server
+
+  jenkins:
+    build: .
+    image: learn-jenkins/uc05-controller
+    ports:
+      - "8080:8080"
+    environment:
+      JENKINS_ADMIN_PASSWORD: admin   # lab only, never do this in production
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./casc:/var/jenkins_conf:ro
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/login"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 30
+
+volumes:
+  jenkins_home:
+  git-repos:

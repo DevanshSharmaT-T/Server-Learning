@@ -1,0 +1,25 @@
+# One pipeline job. Its Jenkinsfile lives in pipelines/ and is loaded by
+# casc/jobs.groovy, so you edit it with your editor, not in the browser.
+name: learn-jenkins-03
+
+services:
+  jenkins:
+    build: .
+    image: learn-jenkins/uc03-controller
+    ports:
+      - "8080:8080"
+    environment:
+      JENKINS_ADMIN_PASSWORD: admin   # lab only, never do this in production
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./casc:/var/jenkins_conf:ro
+      - ./pipelines:/var/jenkins_pipelines:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/login"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 30
+
+volumes:
+  jenkins_home:

@@ -1,0 +1,59 @@
+# Builds run on an SSH agent, never on the controller. `keygen` creates a key
+# pair once; the agent trusts the public key, Jenkins logs in with the private one.
+name: learn-jenkins-06
+
+services:
+  keygen:
+    image: jenkins/ssh-agent:jdk21
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ ! -f /keys/id_ed25519 ]; then
+          ssh-keygen -t ed25519 -N "" -C jenkins-agent -f /keys/id_ed25519
+        fi
+        chown 1000:1000 /keys/id_ed25519 /keys/id_ed25519.pub
+        chmod 600 /keys/id_ed25519
+    volumes:
+      - ssh-keys:/keys
+
+  agent-1:
+    image: jenkins/ssh-agent:jdk21
+    hostname: agent-1
+    # setup-sshd puts JENKINS_AGENT_SSH_PUBKEY into the jenkins user's
+    # authorized_keys, then starts sshd. $$ = a literal $ for the shell.
+    entrypoint: ["sh", "-c", "export JENKINS_AGENT_SSH_PUBKEY=\"$$(cat /keys/id_ed25519.pub)\"; exec setup-sshd"]
+    volumes:
+      - ssh-keys:/keys:ro
+    depends_on:
+      keygen:
+        condition: service_completed_successfully
+    # Not published: only the controller connects, over the Compose network.
+
+  jenkins:
+    build: .
+    image: learn-jenkins/uc06-controller
+    ports:
+      - "8080:8080"
+    environment:
+      JENKINS_ADMIN_PASSWORD: admin   # lab only, never do this in production
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./casc:/var/jenkins_conf:ro
+      - ./pipelines:/var/jenkins_pipelines:ro
+      - ssh-keys:/keys:ro
+    depends_on:
+      keygen:
+        condition: service_completed_successfully
+      agent-1:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/login"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 30
+
+volumes:
+  jenkins_home:
+  ssh-keys:
