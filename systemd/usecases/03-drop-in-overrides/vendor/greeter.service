@@ -1,0 +1,12 @@
+# Shipped by the "greeter" package. Do not edit: the next upgrade overwrites
+# this file. Use drop-ins in /etc/systemd/system/greeter.service.d/.
+[Unit]
+Description=Greeter, says hello
+
+[Service]
+Type=exec
+Environment=GREETING=Hello NAME=world INTERVAL=5
+ExecStart=/usr/local/bin/greeter.sh
+
+[Install]
+WantedBy=multi-user.target
