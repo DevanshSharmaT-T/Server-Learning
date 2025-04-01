@@ -1,0 +1,15 @@
+# flaky.service crashes on its first two starts; systemd restarts it.
+name: learn-systemd-02
+
+services:
+  box:
+    build: .
+    image: learn-systemd/uc02
+    hostname: uc02
+    privileged: true          # lab only: systemd needs a writable cgroup tree
+    cgroup: private
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+    # Nothing published: you work inside with "docker compose exec box bash".

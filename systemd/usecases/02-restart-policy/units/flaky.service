@@ -1,0 +1,15 @@
+[Unit]
+Description=Flaky, fails on its first two starts
+# Rate limit: at most 5 starts in 60 s, then give up (start-limit-hit).
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/flaky.sh
+StateDirectory=flaky
+Restart=on-failure
+RestartSec=2s
+
+[Install]
+WantedBy=multi-user.target
