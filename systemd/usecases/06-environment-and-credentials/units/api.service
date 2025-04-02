@@ -1,0 +1,19 @@
+[Unit]
+Description=API, settings from a file, password as a credential
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/api.sh
+# Run as a throwaway user, not root.
+DynamicUser=yes
+
+# Settings: plain environment variables from a file. "-" would make it optional.
+EnvironmentFile=/etc/default/api
+Environment=TZ=UTC
+
+# Secret: not an environment variable. systemd copies the root-only file to
+# /run/credentials/api.service/db-password, readable only by this service.
+LoadCredential=db-password:/etc/credstore/db-password
+
+[Install]
+WantedBy=multi-user.target

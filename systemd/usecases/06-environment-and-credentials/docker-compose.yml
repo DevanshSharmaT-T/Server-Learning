@@ -1,0 +1,15 @@
+# api.service gets settings from an EnvironmentFile and a secret via LoadCredential.
+name: learn-systemd-06
+
+services:
+  box:
+    build: .
+    image: learn-systemd/uc06
+    hostname: uc06
+    privileged: true          # lab only: systemd needs a writable cgroup tree
+    cgroup: private
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+    # Nothing published: you work inside with "docker compose exec box bash".
