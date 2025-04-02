@@ -1,0 +1,7 @@
+# Started by backup.timer. No [Install] section: nothing else should start it.
+[Unit]
+Description=Back up /etc
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/backup.sh

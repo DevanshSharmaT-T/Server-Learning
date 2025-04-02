@@ -1,0 +1,15 @@
+# backup.timer starts backup.service every 20 seconds: cron, the systemd way.
+name: learn-systemd-04
+
+services:
+  box:
+    build: .
+    image: learn-systemd/uc04
+    hostname: uc04
+    privileged: true          # lab only: systemd needs a writable cgroup tree
+    cgroup: private
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+    # Nothing published: you work inside with "docker compose exec box bash".
