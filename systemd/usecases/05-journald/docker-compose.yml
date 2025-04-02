@@ -1,0 +1,15 @@
+# app.service logs at different priorities; journald keeps logs on disk.
+name: learn-systemd-05
+
+services:
+  box:
+    build: .
+    image: learn-systemd/uc05
+    hostname: uc05
+    privileged: true          # lab only: systemd needs a writable cgroup tree
+    cgroup: private
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+    # Nothing published: you work inside with "docker compose exec box bash".
