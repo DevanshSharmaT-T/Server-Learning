@@ -1,0 +1,11 @@
+# systemd defaults: runs as root, sees and can change the whole system.
+[Unit]
+Description=Notes, no sandboxing
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/notes.sh
+StateDirectory=notes-plain
+
+[Install]
+WantedBy=multi-user.target
