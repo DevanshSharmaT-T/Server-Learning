@@ -1,0 +1,15 @@
+# Lab 02: worker.service is failed and will not start again.
+name: learn-systemd-02
+
+services:
+  box:
+    build: .
+    image: learn-systemd/lab02
+    hostname: lab02
+    privileged: true          # lab only: systemd needs a writable cgroup tree
+    cgroup: private
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+    # Nothing published: you work inside with "docker compose exec box bash".
