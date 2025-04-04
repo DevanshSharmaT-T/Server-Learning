@@ -1,0 +1,14 @@
+[Unit]
+Description=Reporter, writes a report file
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/reporter.sh
+User=reporter
+Group=reporter
+StateDirectory=reporter
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
