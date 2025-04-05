@@ -1,0 +1,50 @@
+# Same program, with everything it does not need taken away.
+# Check the result: systemd-analyze security notes-hardened.service
+[Unit]
+Description=Notes, sandboxed
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/notes.sh
+StateDirectory=notes-hardened
+
+# Identity: a throwaway user, no way back to root.
+DynamicUser=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+# File system: everything read-only except StateDirectory=, no /home or /root.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+UMask=0077
+
+# Kernel and other processes: hands off.
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+
+# Network: this program needs none.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+
+# System calls and other kernel features.
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Worker, processes the orders queue
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/worker.sh
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

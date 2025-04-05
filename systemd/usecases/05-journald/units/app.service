@@ -1,0 +1,11 @@
+[Unit]
+Description=App, logs at several priorities
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/app.sh
+# Name in the journal instead of "app.sh". Filter with journalctl -t app.
+SyslogIdentifier=app
+
+[Install]
+WantedBy=multi-user.target

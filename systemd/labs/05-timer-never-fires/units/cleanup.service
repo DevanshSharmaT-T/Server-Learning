@@ -1,0 +1,9 @@
+[Unit]
+Description=Remove old upload leftovers
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cleanup.sh
+
+[Install]
+WantedBy=multi-user.target

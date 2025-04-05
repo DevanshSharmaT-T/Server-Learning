@@ -1,0 +1,9 @@
+[Unit]
+Description=Hello, prints a line every 5 seconds
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/hello.sh
+
+[Install]
+WantedBy=multi-user.target

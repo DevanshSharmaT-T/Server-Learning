@@ -1,0 +1,15 @@
+# A packaged unit (greeter.service) changed only through drop-ins.
+name: learn-systemd-03
+
+services:
+  box:
+    build: .
+    image: learn-systemd/uc03
+    hostname: uc03
+    privileged: true          # lab only: systemd needs a writable cgroup tree
+    cgroup: private
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+    # Nothing published: you work inside with "docker compose exec box bash".

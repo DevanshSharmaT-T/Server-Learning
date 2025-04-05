@@ -1,0 +1,11 @@
+[Unit]
+Description=Tool, reports disk usage
+
+[Service]
+Type=exec
+ExecStart=/opt/tool/run.sh
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

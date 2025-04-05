@@ -1,0 +1,14 @@
+# Starts backup.service (same name, .service instead of .timer).
+[Unit]
+Description=Back up /etc every 20 seconds
+
+[Timer]
+# Every 20 s for the demo. Real life: OnCalendar=daily or *-*-* 03:00:00
+OnCalendar=*:*:0/20
+# Default accuracy is 1 min, which would blur a 20 s schedule.
+AccuracySec=1s
+# Run a missed backup at the next start (e.g. after the machine was off).
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -33,8 +33,9 @@ Nothing is installed on your host. Every usecase and lab runs in containers.
 | [Traefik](traefik/) | Reverse proxy / load balancer (Docker-native) | 🚧 4 usecases, 3 labs |
 | [Redis](redis/) | In-memory data store / cache / message broker | 🚧 7 usecases, 5 labs |
 | [Jenkins](jenkins/) | CI/CD automation server | 🚧 7 usecases, 5 labs |
+| [systemd](systemd/) | Init system / service manager | 🚧 7 usecases, 5 labs |
 
-Planned: Podman, systemd, PostgreSQL, Prometheus + Grafana, Certbot/TLS, fail2ban/ufw.
+Planned: Podman, PostgreSQL, Prometheus + Grafana, Certbot/TLS, fail2ban/ufw.
 
 ## Layout of every tool
 

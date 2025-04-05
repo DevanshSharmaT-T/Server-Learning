@@ -1,0 +1,6 @@
+[Unit]
+Description=Report, a status line every 10 seconds
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/report.sh
