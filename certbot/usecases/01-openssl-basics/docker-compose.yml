@@ -1,0 +1,10 @@
+# A Debian box with a self-signed certificate and an OpenSSL test server.
+name: learn-certbot-01
+
+services:
+  box:
+    build: .
+    image: learn-certbot/uc01
+    hostname: uc01
+    init: true                # tini as PID 1: forwards signals, reaps children
+    # Nothing published: you work inside with "docker compose exec box bash".
