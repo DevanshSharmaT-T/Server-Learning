@@ -1,0 +1,7 @@
+# Extensions for every server certificate (openssl x509 -extfile).
+# make-certs.sh appends the subjectAltName line for each site.
+basicConstraints       = critical, CA:FALSE
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = serverAuth
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always

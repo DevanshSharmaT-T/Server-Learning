@@ -1,0 +1,11 @@
+# A Debian box with a private CA and Nginx serving two HTTPS sites,
+# app.example.test and api.example.test, one certificate each.
+name: learn-certbot-03
+
+services:
+  box:
+    build: .
+    image: learn-certbot/uc03
+    hostname: uc03
+    init: true                # tini as PID 1: forwards signals, reaps children
+    # Nothing published: you work inside with "docker compose exec box bash".
