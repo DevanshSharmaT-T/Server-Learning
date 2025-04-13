@@ -1,0 +1,7 @@
+# Extensions for the server certificate (openssl x509 -extfile).
+basicConstraints       = critical, CA:FALSE
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = serverAuth
+subjectAltName         = DNS:www.example.test, DNS:example.test
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always

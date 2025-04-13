@@ -1,0 +1,56 @@
+# Pebble, its DNS test server challtestsrv, and a Debian box with Nginx and
+# Certbot. Certbot gets a wildcard certificate for *.example.test over DNS-01.
+name: learn-certbot-05
+
+services:
+  # One-shot job: a certificate for Pebble's own HTTPS API, made once and kept
+  # in the volume. Certbot must trust it to talk to Pebble.
+  certgen:
+    image: alpine/openssl
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        test -s /tls/pebble.crt ||
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -noenc
+        -days 365 -subj /CN=pebble -addext subjectAltName=DNS:pebble
+        -keyout /tls/pebble.key -out /tls/pebble.crt
+    volumes:
+      - pebble-tls:/tls
+
+  # A DNS server with an HTTP API: the hooks set TXT records on port 8055,
+  # Pebble queries them on port 8053. It plays your DNS provider.
+  challtestsrv:
+    image: ghcr.io/letsencrypt/pebble-challtestsrv:latest
+    command: ["-defaultIPv6", ""]
+
+  pebble:
+    image: ghcr.io/letsencrypt/pebble:latest
+    # Every DNS lookup Pebble makes goes to challtestsrv, not to Docker's DNS.
+    command: -config /config/pebble-config.json -dnsserver challtestsrv:8053
+    environment:
+      PEBBLE_VA_NOSLEEP: "1"         # validate at once, no random 0-15 s wait
+      PEBBLE_WFE_NONCEREJECT: "0"    # do not reject 5% of nonces on purpose
+    volumes:
+      - ./pebble-config.json:/config/pebble-config.json:ro
+      - pebble-tls:/tls:ro
+    depends_on:
+      certgen:
+        condition: service_completed_successfully
+      challtestsrv:
+        condition: service_started
+
+  box:
+    build: .
+    image: learn-certbot/uc05
+    hostname: uc05
+    init: true                       # tini as PID 1: forwards signals, reaps children
+    environment:
+      REQUESTS_CA_BUNDLE: /tls/pebble.crt   # Certbot (Python requests) trusts Pebble's API
+    volumes:
+      - pebble-tls:/tls:ro
+    depends_on:
+      - pebble
+    # Nothing published: you work inside with "docker compose exec box bash".
+
+volumes:
+  pebble-tls:

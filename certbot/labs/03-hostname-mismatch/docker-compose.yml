@@ -1,0 +1,11 @@
+# A Debian box with a private CA and Nginx serving www.example.test.
+# Lab 03: www.example.test fails, example.test works. See README.md.
+name: learn-certbot-lab03
+
+services:
+  box:
+    build: .
+    image: learn-certbot/lab03
+    hostname: lab03
+    init: true                # tini as PID 1: forwards signals, reaps children
+    # Nothing published: you work inside with "docker compose exec box bash".
