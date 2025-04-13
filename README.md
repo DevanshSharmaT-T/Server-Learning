@@ -34,8 +34,9 @@ Nothing is installed on your host. Every usecase and lab runs in containers.
 | [Redis](redis/) | In-memory data store / cache / message broker | 🚧 7 usecases, 5 labs |
 | [Jenkins](jenkins/) | CI/CD automation server | 🚧 7 usecases, 5 labs |
 | [systemd](systemd/) | Init system / service manager | 🚧 7 usecases, 5 labs |
+| [Certbot and TLS](certbot/) | Certificates, OpenSSL, ACME / Let's Encrypt | 🚧 6 usecases, 5 labs |
 
-Planned: Podman, PostgreSQL, Prometheus + Grafana, Certbot/TLS, fail2ban/ufw.
+Planned: Podman, PostgreSQL, Prometheus + Grafana, fail2ban/ufw.
 
 ## Layout of every tool
 
