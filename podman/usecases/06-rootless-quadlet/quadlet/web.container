@@ -1,0 +1,21 @@
+# alice's website, run by her systemd user manager. Quadlet turns this file
+# into the user unit web.service.
+[Unit]
+Description=alice's website in a rootless container
+
+[Container]
+Image=docker.io/library/nginx:stable-alpine
+ContainerName=web
+# Rootless: ports below 1024 need root.
+PublishPort=8080:80
+# %h is alice's home directory.
+Volume=%h/site:/usr/share/nginx/html:ro
+
+[Service]
+Restart=always
+# The first start pulls the image. Give it more than the default 90 s.
+TimeoutStartSec=300
+
+[Install]
+# User units have no multi-user.target. default.target is the user manager's goal.
+WantedBy=default.target
