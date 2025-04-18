@@ -1,0 +1,17 @@
+# The website, as a plain systemd service that runs "podman run" in the foreground.
+[Unit]
+Description=Website in a Podman container
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStartPre=-/usr/bin/podman rm -f -i web
+ExecStart=/usr/bin/podman run --rm --name web -p 8080:80 nginx:stable-alpine
+ExecStop=/usr/bin/podman stop -t 10 web
+Restart=on-failure
+RestartSec=5
+# The first start pulls the image.
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
