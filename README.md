@@ -35,8 +35,9 @@ Nothing is installed on your host. Every usecase and lab runs in containers.
 | [Jenkins](jenkins/) | CI/CD automation server | 🚧 7 usecases, 5 labs |
 | [systemd](systemd/) | Init system / service manager | 🚧 7 usecases, 5 labs |
 | [Certbot and TLS](certbot/) | Certificates, OpenSSL, ACME / Let's Encrypt | 🚧 6 usecases, 5 labs |
+| [Podman](podman/) | Daemonless, rootless containers / Quadlet (systemd) | 🚧 7 usecases, 5 labs |
 
-Planned: Podman, PostgreSQL, Prometheus + Grafana, fail2ban/ufw.
+Planned: PostgreSQL, Prometheus + Grafana, fail2ban/ufw.
 
 ## Layout of every tool
 
