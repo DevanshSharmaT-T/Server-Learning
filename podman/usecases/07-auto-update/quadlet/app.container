@@ -1,0 +1,18 @@
+# The app, from a locally built image. AutoUpdate=local: "podman auto-update"
+# restarts this service when localhost/app:latest points to a newer image.
+[Unit]
+Description=App from a locally built image
+Requires=app-image.service
+After=app-image.service
+
+[Container]
+Image=localhost/app:latest
+ContainerName=app
+PublishPort=8080:80
+AutoUpdate=local
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

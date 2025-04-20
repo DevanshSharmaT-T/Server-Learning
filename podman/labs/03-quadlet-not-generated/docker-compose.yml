@@ -1,0 +1,28 @@
+# Lab 03: "Unit web.service not found", although web.container is there. Find out why.
+name: learn-podman-lab03
+
+services:
+  box:
+    build: .
+    image: learn-podman/lab03
+    hostname: lab03
+    privileged: true          # lab only: systemd and Podman need it, see docs/01-install.md
+    cgroup: private
+    tmpfs:
+      - /run
+      - /run/lock
+      - /tmp
+    sysctls:
+      # Docker sets 0 inside containers. 1024 is the Linux default on a real
+      # server: users other than root cannot bind lower ports.
+      net.ipv4.ip_unprivileged_port_start: 1024
+    volumes:
+      # Podman's image and container storage. A volume, not the container's own
+      # overlay file system: overlay on top of overlay does not work.
+      - containers:/var/lib/containers
+      - alice-containers:/home/alice/.local/share/containers
+    # Nothing published: you work inside with "docker compose exec box bash".
+
+volumes:
+  containers:
+  alice-containers:

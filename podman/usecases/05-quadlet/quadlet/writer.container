@@ -1,0 +1,15 @@
+# Rewrites the website's index.html every 10 seconds, into the same volume.
+[Unit]
+Description=Writer for the website's index.html
+
+[Container]
+Image=docker.io/library/alpine:3.21
+Volume=site.volume:/site
+Exec=sh -c 'while true; do { echo "<h1>hello from Quadlet</h1>"; date; } > /site/index.html; sleep 10; done'
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

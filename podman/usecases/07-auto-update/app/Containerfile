@@ -1,0 +1,4 @@
+# The app: nginx with one page. Built on the box with
+#   podman build -t localhost/app:latest /root/app
+FROM docker.io/library/nginx:stable-alpine
+COPY index.html /usr/share/nginx/html/index.html

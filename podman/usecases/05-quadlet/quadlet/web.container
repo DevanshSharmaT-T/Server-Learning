@@ -1,0 +1,20 @@
+# nginx in a container, run by systemd. Quadlet turns this file into web.service.
+[Unit]
+Description=Website in a Podman container
+
+[Container]
+Image=docker.io/library/nginx:stable-alpine
+# Without ContainerName, the container would be called systemd-web.
+ContainerName=web
+PublishPort=8080:80
+# site.volume and app.network are the files next to this one.
+Volume=site.volume:/usr/share/nginx/html:ro
+Network=app.network
+
+[Service]
+Restart=always
+# The first start pulls the image. Give it more than the default 90 s.
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

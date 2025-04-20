@@ -1,0 +1,3 @@
+# A named volume. Podman calls it systemd-site; site-volume.service creates it.
+[Volume]
+Label=app=quadlet-demo

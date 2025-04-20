@@ -1,0 +1,11 @@
+# Builds localhost/app:latest once, if it does not exist yet. A plain systemd
+# unit: app.container requires it, so it runs before the container starts.
+[Unit]
+Description=Build the app image if it is missing
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'podman image exists localhost/app:latest || podman build -t localhost/app:latest /root/app'
+# The first build pulls the base image.
+TimeoutStartSec=300

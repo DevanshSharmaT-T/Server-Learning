@@ -1,0 +1,14 @@
+# The API: nginx, reachable for other containers as http://api/.
+[Unit]
+Description=API container
+
+[Container]
+Image=docker.io/library/nginx:stable-alpine
+ContainerName=api
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

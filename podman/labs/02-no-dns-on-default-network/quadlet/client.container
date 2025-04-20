@@ -1,0 +1,16 @@
+# Calls http://api/ every 5 seconds and logs the result.
+[Unit]
+Description=Client of the API
+After=api.service
+
+[Container]
+Image=docker.io/library/alpine:3.21
+ContainerName=client
+Exec=sh -c 'while true; do if wget -q -T 3 -O /dev/null http://api/; then echo "api ok"; else echo "api unreachable"; fi; sleep 5; done'
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
